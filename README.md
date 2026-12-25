@@ -101,7 +101,7 @@ Finally, mapped exposure does not measure rockfall probability, infrastructure v
 - [Analysis notebook](analysis.ipynb)
 - [Building extraction](extract_overture_buildings.py) and [route extraction](extract_overture_roads.py)
 - [Vector tile builder](web/build_web_tiles.py) and [hillshade preparation](web/build_web_hillshade.py)
-- [Web map](web/index.html), [dependencies](requirements.txt), and [project plan](PROJECT_PLAN.md)
+- [Web map](web/index.html) and [dependencies](requirements.txt)
 
 ## Run the project
 
@@ -151,18 +151,18 @@ Open [the local map](http://127.0.0.1:8080). Press **Ctrl+C** to stop the server
 
 ## What I learned
 
-This is the capstone project for the GIS-accelerator course to apply my learnings in the modern GIS stack into a real-world example. Using Codex with a PROJECT_PLAN.md and AGENTS.md it strengthened my knowledge in tools from data extraction till webmap deployment. AI-assisted coding helped me focus on spatial assumptions and the research question while still being at the helm of the project. In this case, the AGENTS.md file deliberately slowed down Codex on my command to aid learning, exchanging about 700 messages while working through the PROJECT_PLAN.md and changing the process along the way. This is in strong contrast to my current projects, e.g. bachelor thesis, which was without AI assistance.  
+This is the capstone project for the GIS-accelerator course to apply my learnings in the modern GIS stack into a real-world example. Using Codex with a `PROJECT_PLAN.md` and `AGENTS.md` it strengthened my knowledge in tools from data extraction till webmap deployment. AI-assisted coding helped me focus on spatial assumptions and the research question while still being at the helm of the project. In this case, the `AGENTS.md` file deliberately slowed down Codex on my command to aid learning, exchanging about 700 messages while working through the `PROJECT_PLAN.md` and changing the process along the way.
 
 Letting Codex handle the syntax gave me space to focus on spatial thoughts and some meaningful changes from the original plan:
  1. Switching from measuring the percentage of roads, paths and buildings exposed within each cell to measuring each cell’s share of the study-wide exposed total for each asset, changing what the score measures to **where is exposure concentrated?** Before, a cell could have a high percentage of exposed infrastructure but only little infrastructure to begin with.
- 2. A weighting choice was made by me when the weight for walking / cycling paths was lowered to 10%. I assumed that roads in the study area are higher frequented than walking paths. I did not have data on traffic or path use: the analysis only showed that more road length than path length overlapped mapped rockfall area.
- 3. Last but not least the most manual process in this project was creating my own hillshade tiles. The API request to TIRIS delivered a resolution too coarse for my webmap. Since higher resolutions were available via the download of individual "Blätter", I manually imported 30 rasters into QGIS to merge them into one mosaic and export as XYZ tiles with different zoom levels. This also involved experimenting with exporting different zoom levels to find a balance between file size and web map detail: The next zoom level needs roughly four times as many tiles as the previous level for the same area.
+ 2. A weighting choice was made by me when the weight for walking / cycling paths was lowered to 10%. I assumed that roads in the study area are higher frequented than walking paths. I did not have data on traffic or path use. The analysis only showed that more road length than path length overlapped mapped rockfall area.
+ 3. Finally, the most manual process in this project: Creating hillshade tiles in QGIS. The API request to TIRIS delivered a resolution too coarse for my webmap. Since higher resolutions were available via the download of individual "Blätter", I manually imported 30 rasters into QGIS to merge them into one mosaic and export as XYZ tiles with different zoom levels. This also involved experimenting with exporting different zoom levels to find a balance between file size and web map detail: The next zoom level needs roughly four times as many tiles as the previous level for the same area.
  
 ## What I would improve
 
 The final webmap can flag places for closer investigation but is not yet suitable for risk assessment. When data on infrastructure vulnerability and rockfall probability / intensity would be available as input data, a more applicable risk assessment could be made.
 
-The workflow in this project was deliberately slowed down to understand underlying processes. For future projects or when expanding this webmap, I would let Codex execute more autonomously, e.g. by building the entire index.html at once and not element by element, to focus myself on real-world implementation and applicability, e.g. by making results even easier to understand from looking at the map.
+The workflow in this project was deliberately slowed down to understand underlying processes. For future projects or when expanding this webmap, I would let Codex execute more autonomously, e.g. by building the entire `index.html` at once and not element by element, to focus myself on real-world implementation and applicability, e.g. by making results even easier to understand from looking at the map.
 
 ## Author
 
@@ -177,4 +177,4 @@ The project code is licensed under the [MIT License](LICENSE). This does not cov
 - Rockfall polygons: Wildbach- und Lawinenverbauung (WLV / BMLUK).
 - Municipal boundary: Statistik Austria.
 - Population grid: European Commission, Joint Research Centre and Eurostat (JRC–ESTAT Census Population Grid 2021).
-- Terrain data: Land Tirol (tiris); hillshade derived from the terrain data.
+- Terrain data: Land Tirol [(tiris)](https://tiris.maps.arcgis.com/apps/webappviewer/index.html?id=5849fe1df5994dc8a3c1e4675682d2fd); hillshade derived from the terrain data.

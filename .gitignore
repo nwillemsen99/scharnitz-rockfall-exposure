@@ -1,6 +1,7 @@
 # Private chat export and course reference material
 /chat.json
 /instructions/
+/PROJECT_PLAN.md
 
 # Local Python environment and caches
 /.venv/
