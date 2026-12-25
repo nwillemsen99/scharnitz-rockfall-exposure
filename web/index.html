@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Scharnitz rockfall exposure</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet"
+      href="https://unpkg.com/maplibre-gl@6.17.0/dist/maplibre-gl.css">
+    <style>
+      body { margin: 0; }
+      #map { height: 100vh; }
+
+      #legend {
+        position: absolute;
+        bottom: 75px;
+        left: 20px;
+        padding: 12px;
+        width: 220px;
+        background: white;
+        font: 13px sans-serif;
+      }
+      #legend .scale {
+        height: 14px;
+        margin: 8px 0 4px;
+        background: linear-gradient(to right,
+          #f2f2f2 0%, #fee08b 4.5%, #fdae61 18.2%,
+          #f46d43 45.5%, #a50026 100%);
+      }
+      #legend .ends {
+        display: flex;
+        justify-content: space-between;
+      }
+
+      #rockfall-control {
+        position: absolute;
+        top: 70px;
+        left: 20px;
+        padding: 10px;
+        background: white;
+        font: 13px sans-serif;
+      }
+
+      #asset-controls {
+        position: absolute;
+        top: 140px;
+        left: 20px;
+        padding: 10px;
+        background: white;
+        font: 13px sans-serif;
+      }
+      #asset-controls label {
+        display: block;
+        margin-top: 5px;
+      }
+
+      #data-sources {
+        position: absolute;
+        bottom: 44px;
+        right: 20px;
+        padding: 8px;
+        background: white;
+        font: 12px sans-serif;
+      }
+
+      .rockfall-symbol {
+        display: inline-block;
+        width: 24px;
+        height: 14px;
+        margin: 0 5px;
+        vertical-align: middle;
+        border: 1.5px solid #9b1c31;
+        background: repeating-linear-gradient(
+          45deg,
+          transparent 0px,
+          transparent 5px,
+          #9b1c31 5px,
+          #9b1c31 6px
+        );
+      }
+
+      #reset-view {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        padding: 10px 14px;
+        border: 1px solid #ccc;
+        background: white;
+        font: 13px sans-serif;
+        cursor: pointer;
+      }
+
+      #score-options {
+        margin-top: 10px;
+        margin-left: 18px;
+        max-width: 210px;
+        font-size: 12px;
+      }
+
+      #map-title {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        margin: 0;
+        padding: 10px 14px;
+        max-width: calc(100vw - 120px);
+        box-sizing: border-box;
+        background: white;
+        font: bold 16px sans-serif;
+        text-align: left;
+      }
+
+            .symbol-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .map-symbol {
+        flex: 0 0 24px;
+        height: 12px;
+        box-sizing: border-box;
+      }
+
+      .asset-symbol {
+        background: #d99a00;
+      }
+
+      .hazard-symbol {
+        border: 1px solid #9b1c31;
+        background: repeating-linear-gradient(
+          45deg,
+          transparent 0px,
+          transparent 5px,
+          #9b1c31 5px,
+          #9b1c31 6px
+        );
+      }
+
+      .boundary-symbol {
+        height: 0;
+        border-top: 2px solid #2166ac;
+      }
+
+
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+
+      <h1 id="map-title">
+        Mapped rockfall exposure · Scharnitz–Gießenbach
+      </h1>
+
+      <button id="reset-view" type="button" style="margin-top: 10px;">
+        Show whole study area
+      </button>
+
+    <div id="legend">
+      <strong id="legend-title">Weighted exposure share</strong>
+      <div class="scale"></div>
+      <div class="ends"><span>0%</span><span>11%+</span></div>
+      <small>Each cell’s share of study-wide mapped exposure</small>
+      <p>
+        When cell colours are enabled, transparent cells within the
+        study area have no mapped exposure for the selected assets.
+      </p>
+    </div>
+
+    <div id="rockfall-control">
+      <label>
+        <input type="checkbox" id="show-rockfall" checked>
+        Show rockfall areas
+      </label>
+      <br>
+      <label>
+        <input type="checkbox" id="show-basemap" checked>
+        Show basemap
+      </label>
+    </div>
+
+    <div id="asset-controls">
+            <strong>Exposure concentration</strong>
+
+      <label>
+        <input type="checkbox" id="show-cell-colours">
+        Show exposure cells
+      </label>
+
+      <div id="score-options" hidden>
+        <strong>Assets included:</strong>
+
+        <label>
+          <input class="asset-choice" type="checkbox"
+            value="building_share_pct" data-weight="0.3" checked>
+          Buildings
+        </label>
+
+        <label>
+          <input class="asset-choice" type="checkbox"
+            value="road_network_share_pct" data-weight="0.3" checked>
+          Roads
+        </label>
+
+        <label>
+          <input class="asset-choice" type="checkbox"
+            value="population_share_pct" data-weight="0.3" checked>
+          Residents
+        </label>
+
+        <label>
+          <input class="asset-choice" type="checkbox"
+            value="walking_cycling_paths_share_pct" data-weight="0.1" checked>
+          Walking/cycling paths
+        </label>
+
+        <p>
+          All four selected: weights 30/30/30/10.
+          Select one asset to show its individual share.
+        </p>
+      </div>
+
+      <hr>
+      <div style="max-width: 210px; font-size: 12px;">
+        <strong>Map symbols</strong>
+
+        <div class="symbol-row">
+          <span class="map-symbol asset-symbol" aria-hidden="true"></span>
+          <span>Exposed buildings and route portions</span>
+        </div>
+
+        <div class="symbol-row">
+          <span class="map-symbol hazard-symbol" aria-hidden="true"></span>
+          <span>Mapped rockfall areas</span>
+        </div>
+
+        <div class="symbol-row">
+          <span class="map-symbol boundary-symbol" aria-hidden="true"></span>
+          <span>Study boundary</span>
+        </div>
+
+        <p>
+          Buildings are highlighted when part of their footprint overlaps.
+          Only overlapping road and path portions are highlighted.
+        </p>
+
+        <p>
+          Click the map for a 100 m cell summary.
+          Exposure does not measure event probability or expected damage.
+        </p>
+      </div>
+        <hr>
+      <details style="max-width: 210px; font-size: 12px;">
+        <summary>Study-area exposure totals</summary>
+        <div id="exposure-summary" aria-live="polite">
+          Loading totals…
+        </div>
+      </details>
+    </div>
+
+    <div id="data-sources">
+     Data: WLV · Statistik Austria ·
+      <a href="https://docs.overturemaps.org/attribution/">Overture Maps Foundation</a>,
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> ·
+      JRC–ESTAT · Land Tirol
+    </div>
+
+    <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
+    <script type="module">
+      import * as maplibregl from "https://unpkg.com/maplibre-gl@6.17.0/dist/maplibre-gl.mjs";
+      async function loadExposureSummary() {
+        const container = document.getElementById("exposure-summary");
+
+        try {
+          const response = await fetch("data/exposure_summary.json", {
+            cache: "no-cache"
+          });
+
+          if (!response.ok) {
+            throw new Error(`Summary request failed: ${response.status}`);
+          }
+
+          const totals = await response.json();
+
+          container.innerHTML = `
+            <p>
+              Buildings: <strong>${totals.buildings_exposed}</strong><br>
+              Roads: <strong>${totals.roads_exposed_km.toFixed(2)} km</strong><br>
+              Walking/cycling paths:
+              <strong>${totals.paths_exposed_km.toFixed(2)} km</strong><br>
+              Estimated residents:
+              <strong>≈${Math.round(totals.residents_exposed_estimate)}</strong>
+            </p>
+          
+          `;
+        } catch (error) {
+          container.textContent = "Exposure totals could not be loaded.";
+          console.error(error);
+        }
+      }
+      loadExposureSummary();
+      const protocol = new pmtiles.Protocol();
+      maplibregl.addProtocol("pmtiles", protocol.tile);
+      const archiveUrl = new URL("rockfall_exposure.pmtiles?v=asset-exposure-1", location.href).href;
+      const map = new maplibregl.Map({
+        container: "map",
+        bounds: [[11.225, 47.360], [11.280, 47.405]],
+        fitBoundsOptions: {
+          padding: 50
+        },
+        style: {
+          version: 8,
+          sources: {
+            hillshade: {
+              type: "raster",
+              tiles: ["hillshade_tiles/{z}/{x}/{y}.png?v=50cm-1"],
+              tileSize: 256,
+              bounds: [11.225, 47.360, 11.280, 47.405],
+              minzoom: 12,
+              maxzoom: 17
+            },
+            exposure: {
+              type: "vector",
+              url: `pmtiles://${archiveUrl}`
+            }
+          },
+          layers: [{
+            id: "hillshade",
+            type: "raster",
+            source: "hillshade"
+          }, {
+            id: "exposure-grid",
+            type: "fill",
+            source: "exposure",
+            "source-layer": "exposure_grid",
+            paint: {
+              "fill-color": ["interpolate", ["linear"], ["get", "weighted_exposure_score"], 0, "#f2f2f2", 0.5, "#fee08b", 2, "#fdae61", 5, "#f46d43", 11, "#a50026"],
+              "fill-opacity": 0.8
+            }
+          }, {
+            id: "rockfall-outline",
+            type: "line",
+            source: "exposure",
+            "source-layer": "rockfall",
+            paint: {
+              "line-color": "#9b1c31",
+              "line-width": 1.5
+            }
+          }, {
+            id: "study-area-outline",
+            type: "line",
+            source: "exposure",
+            "source-layer": "study_area",
+            paint: {
+              "line-color": "#2166ac",
+              "line-width": 2
+            }
+          }]
+        }
+      });
+      map.addControl(new maplibregl.NavigationControl(), "top-right");
+      map.addControl(new maplibregl.ScaleControl({
+        maxWidth: 100,
+        unit: "metric"
+      }), "top-right");
+      document.getElementById("reset-view").addEventListener("click", () => {
+        map.fitBounds([[11.225, 47.360], [11.280, 47.405]], {
+          padding: 50,
+          bearing: 0,
+          pitch: 0
+        });
+      });
+      const assetChoices = [...document.querySelectorAll(".asset-choice")];
+      const selectedAssets = () => assetChoices.filter(choice => choice.checked);
+      function selectedScore(cell) {
+        const selected = selectedAssets();
+        const totalWeight = selected.reduce((sum, choice) => sum + Number(choice.dataset.weight), 0);
+        if (totalWeight === 0) return null;
+        const weightedSum = selected.reduce((sum, choice) => sum + Number(choice.dataset.weight) * Number(cell[choice.value]), 0);
+        return weightedSum / totalWeight;
+      }
+      const cellPopup = new maplibregl.Popup({
+        maxWidth: "min(640px, calc(100vw - 32px))"
+      });
+      map.on("click", "exposure-grid", event => {
+        const cell = event.features[0].properties;
+        const [rowPart, columnPart] = cell.grid_id.split("_");
+        const rowNumber = Number(rowPart.slice(1));
+        const columnNumber = Number(columnPart.slice(1));
+        const percent = value => `${Number(value).toFixed(2)}%`;
+        const km = value => Number(value).toFixed(3);
+        const selectedLine = assetChoices.every(choice => choice.checked) ? "" : `Selected view: ${percent(selectedScore(cell))}<br>`;
+        cellPopup.setLngLat(event.lngLat).setHTML(`
+          <strong>100 m grid cell</strong><br>
+          <small>Row ${rowNumber} · Column ${columnNumber}</small><br>
+          ${selectedLine}All-assets score:
+          ${percent(cell.weighted_exposure_score)}<hr>
+          Buildings: ${cell.buildings_exposed} exposed
+          (${percent(cell.building_share_pct)} of all exposed buildings)<br>
+          Roads: ${km(cell.road_network_mapped_overlap_km)} km exposed
+          (${percent(cell.road_network_share_pct)} of all exposed roads)<br>
+          Residents: ${Number(cell.residents_exposed).toFixed(1)} estimated
+          (${percent(cell.population_share_pct)} of all exposed residents)<br>
+          Walking/cycling paths:
+          ${km(cell.walking_cycling_paths_mapped_overlap_km)} km exposed
+          (${percent(cell.walking_cycling_paths_share_pct)} of all exposed paths)
+          `).addTo(map);
+            map.setFilter("selected-cell-outline", [
+            "==",
+            ["get", "grid_id"],
+           cell.grid_id
+          ]);
+          
+          });
+          cellPopup.on("close", () => {
+            map.setFilter("selected-cell-outline", [
+            "==",
+            ["get", "grid_id"],
+            ""
+            ]);
+      });
+      map.on("load", () => {
+
+        map.addLayer({
+          id: "selected-cell-outline",
+          type: "line",
+          source: "exposure",
+          "source-layer": "exposure_grid",
+          filter: ["==", ["get", "grid_id"], ""],
+          paint: {
+            "line-color": "#1565c0",
+            "line-width": 2
+          }
+        });
+
+        // Create a repeating red diagonal pattern with transparent gaps.
+        const patternCanvas = document.createElement("canvas");
+        patternCanvas.width = 8;
+        patternCanvas.height = 8;
+        const patternContext = patternCanvas.getContext("2d");
+        patternContext.strokeStyle = "#9b1c31";
+        patternContext.lineWidth = 1;
+
+        // The extra lines make the pattern join smoothly at its edges.
+        patternContext.beginPath();
+        for (const offset of [-8, 0, 8]) {
+          patternContext.moveTo(offset, 8);
+          patternContext.lineTo(offset + 8, 0);
+        }
+        patternContext.stroke();
+        map.addImage("rockfall-hatch", patternContext.getImageData(0, 0, 8, 8));
+        map.addLayer({
+          id: "rockfall-hatching",
+          type: "fill",
+          source: "exposure",
+          "source-layer": "rockfall",
+          paint: {
+            "fill-pattern": "rockfall-hatch",
+            "fill-opacity": 0.85
+          }
+        }, "rockfall-outline");
+        map.addSource("basemap", {
+          type: "raster",
+          tiles: ["https://mapsneu.wien.gv.at/basemap/bmapgrau/normal/google3857/{z}/{y}/{x}.png"],
+          tileSize: 256,
+          maxzoom: 19,
+          attribution: 'Grundkarte: <a href="https://basemap.at/">basemap.at</a>'
+        });
+        map.addLayer({
+          id: "basemap",
+          type: "raster",
+          source: "basemap"
+        }, "hillshade");
+        const basemapCheckbox = document.getElementById("show-basemap");
+        function updateBasemap() {
+          const showBasemap = basemapCheckbox.checked;
+          map.setLayoutProperty("basemap", "visibility", showBasemap ? "visible" : "none");
+          map.setPaintProperty("hillshade", "raster-opacity", showBasemap ? 0.4 : 1);
+        }
+        basemapCheckbox.addEventListener("change", updateBasemap);
+        updateBasemap();
+        map.addLayer({
+          id: "exposed-building-fill",
+          type: "fill",
+          source: "exposure",
+          "source-layer": "buildings",
+          minzoom: 12,
+          filter: ["==", ["get", "is_exposed"], true],
+          paint: {
+            "fill-color": "#d99a00",
+            "fill-opacity": 1
+        } 
+        }, "rockfall-outline");
+        map.addLayer({
+          id: "building-outlines",
+          type: "line",
+          source: "exposure",
+          "source-layer": "buildings",
+          minzoom: 12,
+          paint: {
+            "line-color": "#303030",
+            "line-width": [
+              "interpolate", ["linear"], ["zoom"],
+              12, 0.2,
+              14, 0.5,
+              16, 1
+            ],
+            "line-opacity": [
+              "interpolate", ["linear"], ["zoom"],
+              12, 0.35,
+              14, 0.65,
+              16, 1
+            ]
+          }
+        }, "rockfall-outline");
+        map.addLayer({
+          id: "road-network",
+          type: "line",
+          source: "exposure",
+          "source-layer": "routes",
+          minzoom: 12,
+          filter: ["==", ["get", "analysis_group"], "road_network"],
+          paint: {
+            "line-color": "#444444",
+            "line-width": [
+              "interpolate", ["linear"], ["zoom"],
+              12, 0.4,
+              14, 0.8,
+              16, 1.5
+            ],
+            "line-opacity": [
+              "interpolate", ["linear"], ["zoom"],
+              12, 0.3,
+              14, 0.5,
+              16, 0.8
+            ]
+          }
+        }, "building-outlines");
+        map.addLayer({
+          id: "walking-cycling-paths",
+          type: "line",
+          source: "exposure",
+          "source-layer": "routes",
+          minzoom: 12,
+          filter: ["==", ["get", "analysis_group"], "walking_cycling_paths"],
+          paint: {
+            "line-color": "#555555",
+            "line-width": [
+              "interpolate", ["linear"], ["zoom"],
+              12, 0.3,
+              14, 0.6,
+              16, 1
+            ],
+          "line-opacity": [
+              "interpolate", ["linear"], ["zoom"],
+              12, 0.25,
+              14, 0.45,
+              16, 0.75
+            ],
+
+            "line-dasharray": [2, 2]
+          }
+        }, "building-outlines");
+
+        map.addLayer({
+          id: "exposed-roads",
+          type: "line",
+          source: "exposure",
+          "source-layer": "exposed_routes",
+          minzoom: 12,
+          filter: ["==", ["get", "analysis_group"], "road_network"],
+          paint: {
+            "line-color": "#d99a00",
+            "line-width": [
+              "interpolate", ["linear"], ["zoom"],
+              12, 1.5,
+              14, 2.2,
+              16, 3
+            ]
+
+          }
+        }, "rockfall-outline");
+
+        map.addLayer({
+          id: "exposed-paths",
+          type: "line",
+          source: "exposure",
+          "source-layer": "exposed_routes",
+          minzoom: 12,
+          filter: ["==", ["get", "analysis_group"], "walking_cycling_paths"],
+          paint: {
+            "line-color": "#d99a00",
+            "line-width": [
+              "interpolate", ["linear"], ["zoom"],
+              12, 1,
+              14, 1.5,
+              16, 2
+            ],
+            "line-dasharray": [2, 2]
+          }
+        }, "rockfall-outline");
+
+        const checkbox = document.getElementById("show-rockfall");
+        checkbox.addEventListener("change", () => {
+          const visibility = checkbox.checked ? "visible" : "none";
+          for (const layerId of ["rockfall-hatching", "rockfall-outline"]) {
+            map.setLayoutProperty(layerId, "visibility", visibility);
+          }
+        });
+        function updateAssetView() {
+          cellPopup.remove();
+          const selected = selectedAssets();
+          const visible = selected.length > 0;
+          map.setLayoutProperty("exposure-grid", "visibility", visible ? "visible" : "none");
+        const showCellColours =
+          document.getElementById("show-cell-colours").checked;
+          document.getElementById("score-options").hidden =
+            !showCellColours;
+
+          document.getElementById("legend").hidden =
+            !visible || !showCellColours;
+          if (!visible) return;
+          const totalWeight = selected.reduce((sum, choice) => sum + Number(choice.dataset.weight), 0);
+          const terms = selected.map(choice => ["*", Number(choice.dataset.weight), ["get", choice.value]]);
+          const scoreExpression = selected.length === 4 ? ["get", "weighted_exposure_score"] : ["/", ["+", 0, ...terms], totalWeight];
+          map.setPaintProperty("exposure-grid", "fill-color", ["interpolate", ["linear"], scoreExpression, 0, "#f2f2f2", 0.5, "#fee08b", 2, "#fdae61", 5, "#f46d43", 11, "#a50026"]);
+          map.setPaintProperty("exposure-grid", "fill-opacity", showCellColours ? ["case", ["==", scoreExpression, 0], 0, 0.8]: 0);
+          document.getElementById("legend-title").textContent = selected.length === 4 ? "Weighted exposure share" : "Selected assets’ exposure share";
+        }
+        assetChoices.forEach(choice => choice.addEventListener("change", updateAssetView));
+        document.getElementById("show-cell-colours")
+          .addEventListener("change", updateAssetView);
+        updateAssetView();
+      });
+    </script>
+  </body>
+</html>

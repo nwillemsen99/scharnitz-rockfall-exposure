@@ -1,0 +1,23 @@
+# Private chat export and course reference material
+/chat.json
+/instructions/
+
+# Local Python environment and caches
+/.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Local secrets and OS metadata
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+
+# Downloaded inputs and rebuildable outputs
+/data/raw/*
+!/data/raw/study_bbox.geojson
+/data/processed/
+/web/data/*.geojson
+/web/hillshade.webp

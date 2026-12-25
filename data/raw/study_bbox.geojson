@@ -1,0 +1,19 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"name": "Scharnitz–Gießenbach provisional bbox"},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [11.225, 47.360],
+          [11.280, 47.360],
+          [11.280, 47.405],
+          [11.225, 47.405],
+          [11.225, 47.360]
+        ]]
+      }
+    }
+  ]
+}
