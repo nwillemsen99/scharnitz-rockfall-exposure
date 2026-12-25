@@ -2,7 +2,7 @@
 
 This project maps where buildings, roads, walking/cycling paths, and estimated residents overlap official rockfall polygons in the Scharnitz–Gießenbach settlement corridor, Tyrol, Austria. Results are summarised in 100 m cells and explored in an interactive MapLibre map.
 
-**Live map:** deployment pending.
+**Live map:** [Open GitHub Pages](https://nwillemsen99.github.io/scharnitz-rockfall-exposure/web/)
 
 ![Screenshot of the interactive rockfall exposure map](images/rockfall_exposure_hillshade.png)
 
